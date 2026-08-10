@@ -1,49 +1,90 @@
 import 'package:flutter/material.dart';
-import 'package:wear_plus/wear_plus.dart';
 import 'widgets/tarea_model.dart';
 import 'widgets/stats_widget.dart';
 import 'widgets/tarea_card.dart';
+import 'widgets/dashboard_watch_page.dart';
+import 'services/pin_manager.dart';
+import 'services/session_manager.dart';
+import 'screens/login_screen.dart';
+import 'screens/setup_pin_screen.dart';
 
 void main() {
-  runApp(
-    const WatchAware(
-      child: DashboardApp(),
-    ),
-  );
+  runApp(const DashboardApp());
 }
 
-class DashboardApp extends StatelessWidget {
+class DashboardApp extends StatefulWidget {
   const DashboardApp({super.key});
+
+  @override
+  State<DashboardApp> createState() => _DashboardAppState();
+}
+
+class _DashboardAppState extends State<DashboardApp> {
+  final PinManager _pinManager = PinManager();
+  bool _cargando = true;
+  bool _pinExiste = false;
+  bool _autenticado = false;
+
+  @override
+  void initState() {
+    super.initState();
+    _verificarPin();
+  }
+
+  Future<void> _verificarPin() async {
+    final existe = await _pinManager.isPinSet();
+    setState(() { _pinExiste = existe; _cargando = false; });
+  }
+
+  void _onLoginExitoso() {
+    SessionManager.login();
+    setState(() => _autenticado = true);
+  }
+
+  void _cerrarSesion() {
+    SessionManager.logout();
+    setState(() => _autenticado = false);
+  }
 
   @override
   Widget build(BuildContext context) {
     return MaterialApp(
       title: 'Dashboard de Tareas',
       debugShowCheckedModeBanner: false,
-      home: WatchAwareBuilder(
-        builder: (context, deviceShape, child) {
-          final esReloj = deviceShape != DeviceShape.unknown;
-
-          return esReloj
-              ? const DashboardWatchPage()
-              : const DashboardPage();
-        },
-      ),
+      home: _cargando
+          ? const Scaffold(body: Center(child: CircularProgressIndicator()))
+          : !_pinExiste
+              ? SetupPinScreen(
+                  pinManager: _pinManager,
+                  onCreado: () {
+                    setState(() => _pinExiste = true);
+                    _onLoginExitoso();
+                  },
+                )
+              : !_autenticado
+                  ? LoginScreen(pinManager: _pinManager, onSuccess: _onLoginExitoso)
+                  : LayoutBuilder(
+                      builder: (context, constraints) {
+                        // Pantallas pequeñas y cuadradas/redondas ~ tamaño reloj (≤ 400px)
+                        final esReloj = constraints.maxWidth <= 400 && constraints.maxHeight <= 400;
+                        return esReloj
+                            ? DashboardWatchPage(onCerrarSesion: _cerrarSesion)
+                            : DashboardPage(onCerrarSesion: _cerrarSesion);
+                      },
+                    ),
     );
   }
 }
 
 class DashboardPage extends StatefulWidget {
-  const DashboardPage({super.key});
+  final VoidCallback onCerrarSesion;
+  const DashboardPage({super.key, required this.onCerrarSesion});
 
   @override
   State<DashboardPage> createState() => _DashboardPageState();
 }
 
 class _DashboardPageState extends State<DashboardPage> {
-  // Future que simula una carga de datos desde un backend (Express/API).
-  // Se usa FutureBuilder (widget de la categoría Async del catálogo
-  // de Flutter) para mostrar un loader mientras los datos "llegan".
   late Future<List<Tarea>> _tareasFuture;
 
   @override
@@ -53,7 +94,6 @@ class _DashboardPageState extends State<DashboardPage> {
   }
 
   Future<List<Tarea>> _cargarTareas() async {
-    // Simula latencia de red, como si viniera de tu API Express.
     await Future.delayed(const Duration(milliseconds: 700));
     return [
       Tarea(titulo: 'Subir lista de uniformes', escuadra: 'RRMS', fecha: DateTime(2026, 6, 18), completada: true),
@@ -66,9 +106,7 @@ class _DashboardPageState extends State<DashboardPage> {
   }
 
   void _toggleTarea(Tarea tarea) {
-    setState(() {
-      tarea.completada = !tarea.completada;
-    });
+    setState(() { tarea.completada = !tarea.completada; });
   }
 
   @override
@@ -80,6 +118,13 @@ class _DashboardPageState extends State<DashboardPage> {
         backgroundColor: Colors.white,
         foregroundColor: Colors.black87,
         elevation: 0.5,
+        actions: [
+          IconButton(
+            icon: const Icon(Icons.logout),
+            tooltip: 'Cerrar sesión',
+            onPressed: widget.onCerrarSesion,
+          ),
+        ],
       ),
       body: FutureBuilder<List<Tarea>>(
         future: _tareasFuture,
@@ -102,14 +147,9 @@ class _DashboardPageState extends State<DashboardPage> {
                 children: [
                   StatsWidget(tareas: tareas),
                   const SizedBox(height: 24),
-                  const Text(
-                    'Tareas',
-                    style: TextStyle(fontSize: 16, fontWeight: FontWeight.w600),
-                  ),
+                  const Text('Tareas', style: TextStyle(fontSize: 16, fontWeight: FontWeight.w600)),
                   const SizedBox(height: 8),
-                  ...tareas.map(
-                    (t) => TareaCard(tarea: t, onToggle: () => _toggleTarea(t)),
-                  ),
+                  ...tareas.map((t) => TareaCard(tarea: t, onToggle: () => _toggleTarea(t))),
                 ],
               ),
             ),
