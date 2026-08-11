@@ -7,8 +7,37 @@ import 'services/pin_manager.dart';
 import 'services/session_manager.dart';
 import 'screens/login_screen.dart';
 import 'screens/setup_pin_screen.dart';
+import 'dart:convert';
+import 'package:firebase_core/firebase_core.dart';
+import 'package:firebase_messaging/firebase_messaging.dart';
+import 'package:http/http.dart' as http;
 
-void main() {
+Future<void> main() async {
+  WidgetsFlutterBinding.ensureInitialized();
+  await Firebase.initializeApp();
+
+  final messaging = FirebaseMessaging.instance;
+  await messaging.requestPermission();
+
+  final token = await messaging.getToken();
+  print('FCM TOKEN: $token');
+
+  if (token != null) {
+    try {
+      await http.post(
+        Uri.parse('http://192.168.100.25:4000/api/dispositivo/registrar'),
+        headers: {'Content-Type': 'application/json'},
+        body: jsonEncode({'token': token}),
+      );
+    } catch (e) {
+      print('Error registrando token: $e');
+    }
+  }
+
+  FirebaseMessaging.onMessage.listen((RemoteMessage message) {
+    print('Mensaje en foreground: ${message.notification?.title}');
+  });
+
   runApp(const DashboardApp());
 }
 

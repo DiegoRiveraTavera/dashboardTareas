@@ -1,0 +1,29 @@
+{
+  "project_info": {
+    "project_number": "798029504936",
+    "project_id": "pinwatch-c5c43",
+    "storage_bucket": "pinwatch-c5c43.firebasestorage.app"
+  },
+  "client": [
+    {
+      "client_info": {
+        "mobilesdk_app_id": "1:798029504936:android:aea5eb431eddf1dc60bd9d",
+        "android_client_info": {
+          "package_name": "com.example.dashboard_tareas"
+        }
+      },
+      "oauth_client": [],
+      "api_key": [
+        {
+          "current_key": "AIzaSyCAkZy7ObTBe2Sv2PYUansfe1q9P8H7a_0"
+        }
+      ],
+      "services": {
+        "appinvite_service": {
+          "other_platform_oauth_client": []
+        }
+      }
+    }
+  ],
+  "configuration_version": "1"
+}

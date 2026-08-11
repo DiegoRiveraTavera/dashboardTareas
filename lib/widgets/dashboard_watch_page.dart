@@ -32,7 +32,7 @@ class _DashboardWatchPageState extends State<DashboardWatchPage> {
   print('Consultando notificación...');
   try {
     final res = await http
-        .get(Uri.parse('http://localhost:4200/api/notificaciones/tecnica'))
+        .get(Uri.parse('http://192.168.100.25:4000/api/notificaciones/tecnica'))
         .timeout(const Duration(seconds: 3));
     print('Respuesta: ${res.statusCode} - ${res.body}');
     if (res.statusCode == 200) {
