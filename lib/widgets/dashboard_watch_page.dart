@@ -2,6 +2,7 @@ import 'dart:async';
 import 'dart:convert';
 import 'package:flutter/material.dart';
 import 'package:http/http.dart' as http;
+import 'package:firebase_messaging/firebase_messaging.dart';
 
 class DashboardWatchPage extends StatefulWidget {
   final VoidCallback onCerrarSesion;
@@ -12,43 +13,17 @@ class DashboardWatchPage extends StatefulWidget {
 }
 
 class _DashboardWatchPageState extends State<DashboardWatchPage> {
-  Timer? _timer;
-  int _ultimoId = 0;
   String? _notificacion;
 
   @override
   void initState() {
     super.initState();
-    _timer = Timer.periodic(const Duration(seconds: 4), (_) => _revisarNotificacion());
+    FirebaseMessaging.onMessage.listen((RemoteMessage message) {
+      setState(() {
+        _notificacion = '${message.notification?.title}: ${message.notification?.body}';
+      });
+    });
   }
-
-  @override
-  void dispose() {
-    _timer?.cancel();
-    super.dispose();
-  }
-
-  Future<void> _revisarNotificacion() async {
-  print('Consultando notificación...');
-  try {
-    final res = await http
-        .get(Uri.parse('http://192.168.100.25:4000/api/notificaciones/tecnica'))
-        .timeout(const Duration(seconds: 3));
-    print('Respuesta: ${res.statusCode} - ${res.body}');
-    if (res.statusCode == 200) {
-      final data = jsonDecode(res.body);
-      final id = data['id'] as int? ?? 0;
-      if (id != 0 && id != _ultimoId) {
-        setState(() {
-          _ultimoId = id;
-          _notificacion = '${data['escuadra']}: ${data['puntos']} pts';
-        });
-      }
-    }
-  } catch (e) {
-    print('Error consultando notificación: $e');
-  }
-}
 
   @override
   Widget build(BuildContext context) {
